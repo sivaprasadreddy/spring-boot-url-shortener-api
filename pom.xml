@@ -18,6 +18,7 @@
         <error-handling-spring-boot-starter.version>5.2.0</error-handling-spring-boot-starter.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <spotless.version>3.12.0</spotless.version>
+        <dockerImageName>sivaprasadreddy/${project.artifactId}</dockerImageName>
     </properties>
     <dependencies>
         <dependency>
@@ -115,6 +116,11 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <image>
+                        <name>${dockerImageName}</name>
+                    </image>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
