@@ -28,7 +28,7 @@ class WebSecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http.securityMatcher("/api/**", "/s/*");
         http.csrf(CsrfConfigurer::disable);
         http.cors(CorsConfigurer::disable);
