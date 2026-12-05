@@ -323,6 +323,39 @@ class UrlShortenerControllerTests extends BaseIT {
     }
 
     @Test
+    void shouldReturnBadRequestWhenDeletingWithEmptyIds() {
+        long countBefore = shortUrlRepository.count();
+
+        var result = restTestClient
+                .method(HttpMethod.DELETE)
+                .uri("/api/short-urls")
+                .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("admin@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {
+                        "ids": []
+                        }
+                        """)
+                .exchange();
+
+        result.expectStatus().isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(shortUrlRepository.count()).isEqualTo(countBefore);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenDeletingWithoutIds() {
+        var result = restTestClient
+                .method(HttpMethod.DELETE)
+                .uri("/api/short-urls")
+                .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("admin@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{}")
+                .exchange();
+
+        result.expectStatus().isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void shouldHandleInvalidUrl() {
         // Configure the application to validate URLs
         // This test assumes URL validation is enabled in the application properties

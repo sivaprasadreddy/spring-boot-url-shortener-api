@@ -10,6 +10,7 @@ import com.sivalabs.urlshortener.web.utils.SecurityUtils;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,7 +58,7 @@ class ShortUrlController {
 
     @DeleteMapping("/short-urls")
     @SecurityRequirement(name = "Bearer")
-    void deleteUrls(@RequestBody DeleteRequest request) {
+    void deleteUrls(@RequestBody @Valid DeleteRequest request) {
         Set<Long> ids = request.ids();
         if (ids == null || ids.isEmpty()) {
             log.info("No short_url ids selected for deletion");
@@ -72,5 +73,5 @@ class ShortUrlController {
         }
     }
 
-    record DeleteRequest(Set<Long> ids) {}
+    record DeleteRequest(@NotEmpty Set<Long> ids) {}
 }
