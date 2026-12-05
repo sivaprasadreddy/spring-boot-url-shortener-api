@@ -1,5 +1,7 @@
 package com.sivalabs.urlshortener.web;
 
+import static org.springframework.http.HttpStatus.*;
+
 import com.sivalabs.urlshortener.domain.exceptions.BadRequestException;
 import com.sivalabs.urlshortener.domain.exceptions.EmailAlreadyExistsException;
 import com.sivalabs.urlshortener.domain.exceptions.InvalidURLException;
@@ -9,18 +11,16 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import static org.springframework.http.HttpStatus.*;
-
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-    
+
     @ExceptionHandler(EmailAlreadyExistsException.class)
     public ProblemDetail handle(EmailAlreadyExistsException e) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(CONFLICT, e.getMessage());
         problemDetail.setTitle("Email already exists");
         return problemDetail;
     }
-    
+
     @ExceptionHandler(InvalidURLException.class)
     public ProblemDetail handle(InvalidURLException e) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, e.getMessage());

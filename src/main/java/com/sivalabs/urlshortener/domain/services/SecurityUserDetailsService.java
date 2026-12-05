@@ -2,13 +2,12 @@ package com.sivalabs.urlshortener.domain.services;
 
 import com.sivalabs.urlshortener.domain.entities.User;
 import com.sivalabs.urlshortener.domain.repositories.UserRepository;
+import java.util.List;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class SecurityUserDetailsService implements UserDetailsService {
@@ -20,7 +19,8 @@ public class SecurityUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(username)
+        User user = userRepository
+                .findByEmail(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username: " + username));
 
         return new org.springframework.security.core.userdetails.User(
@@ -30,7 +30,6 @@ public class SecurityUserDetailsService implements UserDetailsService {
                 true,
                 true,
                 true,
-                List.of(new SimpleGrantedAuthority(user.getRole().name()))
-        );
+                List.of(new SimpleGrantedAuthority(user.getRole().name())));
     }
 }

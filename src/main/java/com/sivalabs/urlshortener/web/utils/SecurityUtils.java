@@ -52,5 +52,4 @@ public class SecurityUtils {
         }
         return currentUser.getRole() == Role.ROLE_ADMIN;
     }
-
 }

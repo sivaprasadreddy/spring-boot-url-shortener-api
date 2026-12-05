@@ -10,8 +10,7 @@ public record ShortUrlDto(
         UrlCreatedBy createdBy,
         Long clickCount,
         LocalDateTime createdAt,
-        LocalDateTime expiresAt
-) {
+        LocalDateTime expiresAt) {
 
-    public record UrlCreatedBy(Long id, String name){}
+    public record UrlCreatedBy(Long id, String name) {}
 }

@@ -1,50 +1,46 @@
 package com.sivalabs.urlshortener.web.controllers;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.sivalabs.urlshortener.BaseIT;
 import com.sivalabs.urlshortener.web.dtos.LoginResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @Sql("/test-data.sql")
 class UserControllerTests extends BaseIT {
 
     @Test
     void shouldLoginSuccessfully() {
-        MvcTestResult result =
-                mockMvcTester.post()
-                        .uri("/api/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        var result = restTestClient
+                .post()
+                .uri("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
                         {
                             "email": "admin@gmail.com",
                             "password": "admin"
                         }
                         """)
-                        .exchange();
+                .exchange();
 
-        assertThat(result)
-                .hasStatusOk()
-                .bodyJson()
-                .convertTo(LoginResponse.class)
-                .satisfies(loginResponse -> {
-                    assertThat(loginResponse.token()).isNotEmpty();
-                    assertThat(loginResponse.expiresAt()).isNotNull();
-                    assertThat(loginResponse.email()).isEqualTo("admin@gmail.com");
-                });
+        result.expectStatus().isOk().expectBody(LoginResponse.class).value(loginResponse -> {
+            assertThat(loginResponse).isNotNull();
+            assertThat(loginResponse.token()).isNotEmpty();
+            assertThat(loginResponse.expiresAt()).isNotNull();
+            assertThat(loginResponse.email()).isEqualTo("admin@gmail.com");
+        });
     }
 
     @Test
     void shouldRegisterUserSuccessfully() {
-        MvcTestResult result =
-            mockMvcTester.post()
+        var result = restTestClient
+                .post()
                 .uri("/api/users")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
                             "email": "testuser@gmail.com",
                             "password": "secret123",
@@ -52,6 +48,6 @@ class UserControllerTests extends BaseIT {
                         }
                         """)
                 .exchange();
-        assertThat(result).hasStatus(HttpStatus.CREATED);
+        result.expectStatus().isEqualTo(HttpStatus.CREATED);
     }
 }

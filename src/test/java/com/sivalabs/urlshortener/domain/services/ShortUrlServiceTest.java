@@ -1,16 +1,15 @@
 package com.sivalabs.urlshortener.domain.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.sivalabs.urlshortener.BaseIT;
 import com.sivalabs.urlshortener.domain.models.ShortUrlDto;
 import com.sivalabs.urlshortener.domain.repositories.ShortUrlRepository;
+import java.time.LocalDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
-
-import java.time.LocalDateTime;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @Sql("/test-data.sql")
 class ShortUrlServiceTest extends BaseIT {

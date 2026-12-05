@@ -10,17 +10,16 @@ import com.sivalabs.urlshortener.domain.models.PagedResult;
 import com.sivalabs.urlshortener.domain.models.ShortUrlDto;
 import com.sivalabs.urlshortener.domain.repositories.ShortUrlRepository;
 import com.sivalabs.urlshortener.domain.repositories.UserRepository;
+import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 
 @Service
 public class ShortUrlService {
@@ -29,7 +28,11 @@ public class ShortUrlService {
     private final EntityMapper entityMapper;
     private final ApplicationProperties properties;
 
-    public ShortUrlService(ShortUrlRepository shortUrlRepository, UserRepository userRepository, EntityMapper entityMapper, ApplicationProperties properties) {
+    public ShortUrlService(
+            ShortUrlRepository shortUrlRepository,
+            UserRepository userRepository,
+            EntityMapper entityMapper,
+            ApplicationProperties properties) {
         this.shortUrlRepository = shortUrlRepository;
         this.userRepository = userRepository;
         this.entityMapper = entityMapper;
@@ -38,9 +41,9 @@ public class ShortUrlService {
 
     @Transactional
     public ShortUrlDto createShortUrl(CreateShortUrlCmd cmd) {
-        if(properties.validateOriginalUrl()) {
+        if (properties.validateOriginalUrl()) {
             boolean urlExists = UrlExistenceValidator.isUrlExists(cmd.originalUrl());
-            if(!urlExists) {
+            if (!urlExists) {
                 throw InvalidURLException.of(cmd.originalUrl());
             }
         }
@@ -49,7 +52,7 @@ public class ShortUrlService {
         shortUrl.setShortKey(shortKey);
         shortUrl.setOriginalUrl(cmd.originalUrl());
 
-        if(cmd.userId() != null) {
+        if (cmd.userId() != null) {
             shortUrl.setPrivate(cmd.isPrivate());
             var expirationDays = cmd.expirationDays();
             LocalDateTime expiresAt = null;
@@ -78,23 +81,22 @@ public class ShortUrlService {
     @Transactional(readOnly = true)
     public PagedResult<ShortUrlDto> findAllShortUrls(int page, int size) {
         Pageable pageable = getPageable(page, size);
-        var shortUrlsPage =  shortUrlRepository.findAllShortUrls(pageable).map(entityMapper::toDto);
+        var shortUrlsPage = shortUrlRepository.findAllShortUrls(pageable).map(entityMapper::toDto);
         return PagedResult.from(shortUrlsPage);
     }
 
     @Transactional(readOnly = true)
     public PagedResult<ShortUrlDto> getPublicShortUrls(int page, int size) {
         Pageable pageable = getPageable(page, size);
-        var shortUrlsPage = shortUrlRepository.findPublicShortUrls(pageable)
-                .map(entityMapper::toDto);
+        var shortUrlsPage = shortUrlRepository.findPublicShortUrls(pageable).map(entityMapper::toDto);
         return PagedResult.from(shortUrlsPage);
     }
 
     @Transactional(readOnly = true)
     public PagedResult<ShortUrlDto> getMyShortUrls(Long currentUserId, int page, int size) {
         Pageable pageable = getPageable(page, size);
-        var shortUrlsPage = shortUrlRepository.findByCreatedById(currentUserId, pageable)
-                .map(entityMapper::toDto);
+        var shortUrlsPage =
+                shortUrlRepository.findByCreatedById(currentUserId, pageable).map(entityMapper::toDto);
         return PagedResult.from(shortUrlsPage);
     }
 
@@ -130,7 +132,7 @@ public class ShortUrlService {
     public void deleteUserShortUrls(Set<Long> ids, Long userId) {
         if (ids != null && !ids.isEmpty() && userId != null) {
             int count = shortUrlRepository.deleteByIdInAndCreatedById(ids, userId);
-            if(count != ids.size()) {
+            if (count != ids.size()) {
                 throw new AccessDeniedException("You don't have permission to delete the given short urls");
             }
         }

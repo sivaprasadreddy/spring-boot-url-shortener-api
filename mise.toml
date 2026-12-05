@@ -1,0 +1,64 @@
+[tools]
+java = "temurin-25"
+maven = "3.10.2"
+
+[env]
+REGISTRY = "docker.io"
+IMAGE_NAME = "sivaprasadreddy/spring-boot-url-shortener-api"
+DOCKER_IMAGE_NAME = "{{env.REGISTRY}}/{{env.IMAGE_NAME}}"
+
+[tasks.default]
+description = "Run all the tests"
+depends = ["test"]
+
+[tasks.help]
+description = "List available tasks"
+run = "mise tasks"
+quiet = true
+
+[tasks.format]
+description = "Formats code"
+run = "./mvnw spotless:apply"
+
+[tasks.test]
+description = "Run all the tests"
+depends = ["format"]
+run = "./mvnw clean verify -Dsurefire.skipAfterFailureCount=1"
+
+[tasks.verify]
+description = "Run verification checks"
+run = "./mvnw -ntp verify"
+
+[tasks.build_image]
+description = "Build Docker Image using Buildpacks"
+run = './mvnw clean compile spring-boot:build-image -DskipTests -DdockerImageName=$DOCKER_IMAGE_NAME:latest'
+
+[tasks.push_image]
+description = "Push Docker Image to Registry"
+depends = ["build_image"]
+run = 'docker push $DOCKER_IMAGE_NAME:latest'
+
+[tasks."build_image:amd64"]
+description = "Build and publish the AMD64 OCI image"
+run = [
+    "./mvnw package spring-boot:build-image -DskipTests -DdockerImageName=$DOCKER_IMAGE_NAME:latest-amd64 -Dspring-boot.build-image.imagePlatform=linux/amd64",
+    "docker push $DOCKER_IMAGE_NAME:latest-amd64",
+]
+
+[tasks."build_image:arm64"]
+description = "Build and publish the ARM64 OCI image"
+run = [
+    "./mvnw package spring-boot:build-image -DskipTests -DdockerImageName=$DOCKER_IMAGE_NAME:latest-arm64 -Dspring-boot.build-image.imagePlatform=linux/arm64",
+    "docker push $DOCKER_IMAGE_NAME:latest-arm64",
+]
+
+[tasks.push_multiarch_image]
+description = "Build and publish the multi-arch OCI image"
+# Keep these builds sequential because both Maven invocations write to the
+# same target directory and Spring Boot repackages the same JAR.
+run = [
+    { task = "build_image:amd64" },
+    { task = "build_image:arm64" },
+    "docker manifest create $DOCKER_IMAGE_NAME:latest --amend $DOCKER_IMAGE_NAME:latest-amd64 --amend $DOCKER_IMAGE_NAME:latest-arm64",
+    "docker manifest push $DOCKER_IMAGE_NAME:latest",
+]

@@ -1,5 +1,7 @@
 package com.sivalabs.urlshortener.web.controllers;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.sivalabs.urlshortener.BaseIT;
 import com.sivalabs.urlshortener.domain.entities.User;
 import com.sivalabs.urlshortener.domain.models.JwtToken;
@@ -8,17 +10,14 @@ import com.sivalabs.urlshortener.domain.models.ShortUrlDto;
 import com.sivalabs.urlshortener.domain.repositories.ShortUrlRepository;
 import com.sivalabs.urlshortener.domain.repositories.UserRepository;
 import com.sivalabs.urlshortener.domain.services.JwtTokenHelper;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
-
-import java.time.LocalDateTime;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @Sql("/test-data.sql")
 class UrlShortenerControllerTests extends BaseIT {
@@ -34,43 +33,39 @@ class UrlShortenerControllerTests extends BaseIT {
 
     @Test
     void shouldGetPublicShortenedUrls() {
-        MvcTestResult result = mockMvcTester.get()
-                .uri("/api/short-urls")
-                .exchange();
+        var result = restTestClient.get().uri("/api/short-urls").exchange();
 
-        assertThat(result)
-                .hasStatusOk()
-                .bodyJson()
-                .convertTo(PagedResult.class)
-                .satisfies(pagedResult -> {
-                    assertThat(pagedResult.data()).hasSize(10);
-                    assertThat(pagedResult.totalElements()).isEqualTo(16);
-                    assertThat(pagedResult.pageNumber()).isEqualTo(1);
-                    assertThat(pagedResult.totalPages()).isEqualTo(2);
-                    assertThat(pagedResult.hasNext()).isTrue();
-                    assertThat(pagedResult.hasPrevious()).isFalse();
-                    assertThat(pagedResult.isFirst()).isTrue();
-                    assertThat(pagedResult.isLast()).isFalse();
-                });
+        result.expectStatus().isOk().expectBody(PagedResult.class).value(pagedResult -> {
+            assertThat(pagedResult).isNotNull();
+            assertThat(pagedResult.data()).hasSize(10);
+            assertThat(pagedResult.totalElements()).isEqualTo(16);
+            assertThat(pagedResult.pageNumber()).isEqualTo(1);
+            assertThat(pagedResult.totalPages()).isEqualTo(2);
+            assertThat(pagedResult.hasNext()).isTrue();
+            assertThat(pagedResult.hasPrevious()).isFalse();
+            assertThat(pagedResult.isFirst()).isTrue();
+            assertThat(pagedResult.isLast()).isFalse();
+        });
     }
 
     @Test
     void shouldCreateShortUrl() {
-        MvcTestResult result = mockMvcTester.post()
+        var result = restTestClient
+                .post()
                 .uri("/api/short-urls")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
                             "originalUrl": "https://start.spring.io/"
                         }
                         """)
                 .exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.CREATED)
-                .bodyJson()
-                .convertTo(ShortUrlDto.class)
-                .satisfies(shortUrlDto -> {
+        result.expectStatus()
+                .isEqualTo(HttpStatus.CREATED)
+                .expectBody(ShortUrlDto.class)
+                .value(shortUrlDto -> {
+                    assertThat(shortUrlDto).isNotNull();
                     assertThat(shortUrlDto.id()).isNotNull();
                     assertThat(shortUrlDto.shortKey()).isNotEmpty();
                     assertThat(shortUrlDto.originalUrl()).isEqualTo("https://start.spring.io/");
@@ -83,57 +78,53 @@ class UrlShortenerControllerTests extends BaseIT {
 
     @Test
     void shouldRedirectToOriginalUrl() {
-        MvcTestResult result = mockMvcTester.get()
-                .uri("/s/docker")
-                .exchange();
+        var result = restTestClient.get().uri("/s/docker").exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.FOUND)
-                .headers().hasValue("Location", "https://www.docker.com");
+        result.expectStatus()
+                .isEqualTo(HttpStatus.FOUND)
+                .expectHeader()
+                .valueEquals("Location", "https://www.docker.com");
     }
 
     @Test
     void shouldReturnErrorWhenShortUrlNotFound() {
-        MvcTestResult result = mockMvcTester.get()
-                .uri("/s/notfound")
-                .exchange();
+        var result = restTestClient.get().uri("/s/notfound").exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.FOUND)
-                .headers().hasValue("Location", "http://localhost:4200/not-found");
+        result.expectStatus()
+                .isEqualTo(HttpStatus.FOUND)
+                .expectHeader()
+                .valueEquals("Location", "http://localhost:4200/not-found");
     }
 
     @Test
     void shouldShowMyUrlsPage() {
-        MvcTestResult result = mockMvcTester.get()
+        var result = restTestClient
+                .get()
                 .uri("/api/my-urls")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("admin@gmail.com"))
                 .exchange();
 
-        assertThat(result)
-                .hasStatusOk()
-                .bodyJson()
-                .convertTo(PagedResult.class)
-                .satisfies(pagedResult -> {
-                    assertThat(pagedResult.data()).hasSize(10);
-                    assertThat(pagedResult.totalElements()).isEqualTo(18);
-                    assertThat(pagedResult.pageNumber()).isEqualTo(1);
-                    assertThat(pagedResult.totalPages()).isEqualTo(2);
-                    assertThat(pagedResult.hasNext()).isTrue();
-                    assertThat(pagedResult.hasPrevious()).isFalse();
-                    assertThat(pagedResult.isFirst()).isTrue();
-                    assertThat(pagedResult.isLast()).isFalse();
-
-                });
+        result.expectStatus().isOk().expectBody(PagedResult.class).value(pagedResult -> {
+            assertThat(pagedResult).isNotNull();
+            assertThat(pagedResult.data()).hasSize(10);
+            assertThat(pagedResult.totalElements()).isEqualTo(18);
+            assertThat(pagedResult.pageNumber()).isEqualTo(1);
+            assertThat(pagedResult.totalPages()).isEqualTo(2);
+            assertThat(pagedResult.hasNext()).isTrue();
+            assertThat(pagedResult.hasPrevious()).isFalse();
+            assertThat(pagedResult.isFirst()).isTrue();
+            assertThat(pagedResult.isLast()).isFalse();
+        });
     }
 
     @Test
     void shouldCreatePrivateShortUrl() {
-        MvcTestResult result = mockMvcTester.post()
+        var result = restTestClient
+                .post()
                 .uri("/api/short-urls")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("siva@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
                             "originalUrl": "https://github.com",
                             "isPrivate": true
@@ -141,11 +132,11 @@ class UrlShortenerControllerTests extends BaseIT {
                         """)
                 .exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.CREATED)
-                .bodyJson()
-                .convertTo(ShortUrlDto.class)
-                .satisfies(shortUrlDto -> {
+        result.expectStatus()
+                .isEqualTo(HttpStatus.CREATED)
+                .expectBody(ShortUrlDto.class)
+                .value(shortUrlDto -> {
+                    assertThat(shortUrlDto).isNotNull();
                     assertThat(shortUrlDto.id()).isNotNull();
                     assertThat(shortUrlDto.shortKey()).isNotEmpty();
                     assertThat(shortUrlDto.originalUrl()).isEqualTo("https://github.com");
@@ -157,26 +148,27 @@ class UrlShortenerControllerTests extends BaseIT {
 
     @Test
     void shouldCreateShortUrlWithCustomExpirationDays() {
-        MvcTestResult result = mockMvcTester.post()
+        var result = restTestClient
+                .post()
                 .uri("/api/short-urls")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("siva@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
-                            "originalUrl": "https://stackoverflow.com",
+                            "originalUrl": "https://spring.io",
                             "expirationInDays": 100
                         }
                         """)
                 .exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.CREATED)
-                .bodyJson()
-                .convertTo(ShortUrlDto.class)
-                .satisfies(shortUrlDto -> {
+        result.expectStatus()
+                .isEqualTo(HttpStatus.CREATED)
+                .expectBody(ShortUrlDto.class)
+                .value(shortUrlDto -> {
+                    assertThat(shortUrlDto).isNotNull();
                     assertThat(shortUrlDto.id()).isNotNull();
                     assertThat(shortUrlDto.shortKey()).isNotEmpty();
-                    assertThat(shortUrlDto.originalUrl()).isEqualTo("https://stackoverflow.com");
+                    assertThat(shortUrlDto.originalUrl()).isEqualTo("https://spring.io");
                     assertThat(shortUrlDto.isPrivate()).isFalse();
                     assertThat(shortUrlDto.clickCount()).isEqualTo(0L);
                     assertThat(shortUrlDto.createdAt()).isNotNull();
@@ -185,99 +177,91 @@ class UrlShortenerControllerTests extends BaseIT {
                     // Verify expiration date is approximately 100 days from now
                     LocalDateTime now = LocalDateTime.now();
                     LocalDateTime expectedExpiration = now.plusDays(100);
-                    assertThat(shortUrlDto.expiresAt()).isBetween(
-                            expectedExpiration.minusHours(1), 
-                            expectedExpiration.plusHours(1)
-                    );
+                    assertThat(shortUrlDto.expiresAt())
+                            .isBetween(expectedExpiration.minusHours(1), expectedExpiration.plusHours(1));
                 });
     }
 
     @Test
     void shouldGetPaginatedPublicShortenedUrls() {
-        MvcTestResult result = mockMvcTester.get()
-                .uri("/api/short-urls?page=2")
-                .exchange();
+        var result = restTestClient.get().uri("/api/short-urls?page=2").exchange();
 
-        assertThat(result)
-                .hasStatusOk()
-                .bodyJson()
-                .convertTo(PagedResult.class)
-                .satisfies(pagedResult -> {
-                    assertThat(pagedResult.data()).hasSize(6); // 16 total, 10 on first page, 6 on second
-                    assertThat(pagedResult.totalElements()).isEqualTo(16);
-                    assertThat(pagedResult.pageNumber()).isEqualTo(2);
-                    assertThat(pagedResult.totalPages()).isEqualTo(2);
-                    assertThat(pagedResult.hasNext()).isFalse();
-                    assertThat(pagedResult.hasPrevious()).isTrue();
-                    assertThat(pagedResult.isFirst()).isFalse();
-                    assertThat(pagedResult.isLast()).isTrue();
-                });
+        result.expectStatus().isOk().expectBody(PagedResult.class).value(pagedResult -> {
+            assertThat(pagedResult).isNotNull();
+            assertThat(pagedResult.data()).hasSize(6); // 16 total, 10 on first page, 6 on second
+            assertThat(pagedResult.totalElements()).isEqualTo(16);
+            assertThat(pagedResult.pageNumber()).isEqualTo(2);
+            assertThat(pagedResult.totalPages()).isEqualTo(2);
+            assertThat(pagedResult.hasNext()).isFalse();
+            assertThat(pagedResult.hasPrevious()).isTrue();
+            assertThat(pagedResult.isFirst()).isFalse();
+            assertThat(pagedResult.isLast()).isTrue();
+        });
     }
 
     @Test
     void shouldGetPaginatedMyUrls() {
-        MvcTestResult result = mockMvcTester.get()
+        var result = restTestClient
+                .get()
                 .uri("/api/my-urls?page=2")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("admin@gmail.com"))
                 .exchange();
 
-        assertThat(result)
-                .hasStatusOk()
-                .bodyJson()
-                .convertTo(PagedResult.class)
-                .satisfies(pagedResult -> {
-                    assertThat(pagedResult.data()).hasSize(8); // 18 total, 10 on first page, 8 on second
-                    assertThat(pagedResult.totalElements()).isEqualTo(18);
-                    assertThat(pagedResult.pageNumber()).isEqualTo(2);
-                    assertThat(pagedResult.totalPages()).isEqualTo(2);
-                    assertThat(pagedResult.hasNext()).isFalse();
-                    assertThat(pagedResult.hasPrevious()).isTrue();
-                    assertThat(pagedResult.isFirst()).isFalse();
-                    assertThat(pagedResult.isLast()).isTrue();
-                });
+        result.expectStatus().isOk().expectBody(PagedResult.class).value(pagedResult -> {
+            assertThat(pagedResult).isNotNull();
+            assertThat(pagedResult.data()).hasSize(8); // 18 total, 10 on first page, 8 on second
+            assertThat(pagedResult.totalElements()).isEqualTo(18);
+            assertThat(pagedResult.pageNumber()).isEqualTo(2);
+            assertThat(pagedResult.totalPages()).isEqualTo(2);
+            assertThat(pagedResult.hasNext()).isFalse();
+            assertThat(pagedResult.hasPrevious()).isTrue();
+            assertThat(pagedResult.isFirst()).isFalse();
+            assertThat(pagedResult.isLast()).isTrue();
+        });
     }
 
     @Test
     void shouldAccessPrivateShortUrlByOwner() {
         // 'spring' is a private URL owned by admin (user ID 1)
-        MvcTestResult result = mockMvcTester.get()
+        var result = restTestClient
+                .get()
                 .uri("/s/spring")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("admin@gmail.com"))
                 .exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.FOUND)
-                .headers().hasValue("Location", "https://spring.io");
+        result.expectStatus().isEqualTo(HttpStatus.FOUND).expectHeader().valueEquals("Location", "https://spring.io");
     }
-
 
     @Test
     void shouldNotAccessPrivateShortUrlByNonOwner() {
         // 'w3scho' is a private URL owned by admin (user ID 1)
-        MvcTestResult result = mockMvcTester.get()
+        var result = restTestClient
+                .get()
                 .uri("/s/w3scho")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("siva@gmail.com"))
                 .exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.FOUND)
-                .headers().hasValue("Location", "http://localhost:4200/not-found");
+        result.expectStatus()
+                .isEqualTo(HttpStatus.FOUND)
+                .expectHeader()
+                .valueEquals("Location", "http://localhost:4200/not-found");
     }
 
     @Test
     void adminShouldBeAbleToDeleteUrlsOfOwnAndOthers() {
-        MvcTestResult result = mockMvcTester.delete()
+        var result = restTestClient
+                .method(HttpMethod.DELETE)
                 .uri("/api/short-urls")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("admin@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
                         "ids": [1, 5]
                         }
                         """)
                 .exchange();
 
-        assertThat(result).hasStatus(HttpStatus.OK);
+        result.expectStatus().isEqualTo(HttpStatus.OK);
         assertThat(shortUrlRepository.existsById(1L)).isFalse();
         assertThat(shortUrlRepository.existsById(5L)).isFalse();
     }
@@ -290,18 +274,19 @@ class UrlShortenerControllerTests extends BaseIT {
         assertThat(shortUrlRepository.existsById(6L)).isTrue();
 
         // Try to delete URLs as siva (user ID 2)
-        MvcTestResult result = mockMvcTester.delete()
+        var result = restTestClient
+                .method(HttpMethod.DELETE)
                 .uri("/api/short-urls")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("siva@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
                         "ids": [5, 6]
                         }
                         """)
                 .exchange();
 
-        assertThat(result).hasStatus(HttpStatus.OK);
+        result.expectStatus().isEqualTo(HttpStatus.OK);
 
         // Verify the URLs are deleted
         assertThat(shortUrlRepository.existsById(5L)).isFalse();
@@ -317,18 +302,19 @@ class UrlShortenerControllerTests extends BaseIT {
         assertThat(shortUrlRepository.existsById(3L)).isTrue();
 
         // Try to delete URLs created by admin (user ID 1) as siva (user ID 2)
-        MvcTestResult result = mockMvcTester.delete()
+        var result = restTestClient
+                .method(HttpMethod.DELETE)
                 .uri("/api/short-urls")
                 .header(HttpHeaders.AUTHORIZATION, getJwtTokenHeaderValue("siva@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
                         "ids": [1, 2, 3]
                         }
                         """)
                 .exchange();
 
-        assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+        result.expectStatus().isEqualTo(HttpStatus.FORBIDDEN);
 
         // Verify the URLs still exist
         assertThat(shortUrlRepository.existsById(1L)).isTrue();
@@ -340,10 +326,11 @@ class UrlShortenerControllerTests extends BaseIT {
     void shouldHandleInvalidUrl() {
         // Configure the application to validate URLs
         // This test assumes URL validation is enabled in the application properties
-        MvcTestResult result = mockMvcTester.post()
+        var result = restTestClient
+                .post()
                 .uri("/api/short-urls")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .body("""
                         {
                             "originalUrl": "invalid-url"
                         }
@@ -351,8 +338,7 @@ class UrlShortenerControllerTests extends BaseIT {
                 .exchange();
 
         // The response should have a bad request status
-        assertThat(result)
-                .hasStatus(HttpStatus.BAD_REQUEST);
+        result.expectStatus().isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -368,18 +354,17 @@ class UrlShortenerControllerTests extends BaseIT {
         shortUrlRepository.save(shortUrl);
 
         // Now try to access it
-        MvcTestResult result = mockMvcTester.get()
-                .uri("/s/medium")
-                .exchange();
+        var result = restTestClient.get().uri("/s/medium").exchange();
 
-        assertThat(result)
-                .hasStatus(HttpStatus.FOUND)
-                .headers().hasValue("Location", "http://localhost:4200/not-found");
+        result.expectStatus()
+                .isEqualTo(HttpStatus.FOUND)
+                .expectHeader()
+                .valueEquals("Location", "http://localhost:4200/not-found");
     }
 
     private String getJwtTokenHeaderValue(String email) {
         User user = userRepository.findByEmail(email).orElseThrow();
         JwtToken jwtToken = jwtTokenHelper.generateToken(user);
-        return "Bearer "+jwtToken.token();
+        return "Bearer " + jwtToken.token();
     }
 }

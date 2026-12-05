@@ -1,7 +1,6 @@
 package com.sivalabs.urlshortener.domain.entities;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -28,7 +27,7 @@ public class ShortUrl {
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 
-    @Column(name="is_private", nullable = false)
+    @Column(name = "is_private", nullable = false)
     private boolean isPrivate = false;
 
     @Column(name = "click_count", nullable = false)

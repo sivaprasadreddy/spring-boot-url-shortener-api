@@ -1,11 +1,10 @@
 package com.sivalabs.urlshortener.domain.services;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class UrlExistenceValidator {
     private static final Logger log = LoggerFactory.getLogger(UrlExistenceValidator.class);

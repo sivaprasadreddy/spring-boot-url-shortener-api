@@ -2,7 +2,6 @@ package com.sivalabs.urlshortener.domain.entities;
 
 import com.sivalabs.urlshortener.domain.models.Role;
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 @Entity

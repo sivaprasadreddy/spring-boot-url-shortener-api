@@ -14,9 +14,7 @@ class OpenApiConfig {
 
     @Bean
     OpenAPI openApi() {
-        Contact contact = new Contact()
-                .name("Siva")
-                .email("sivalabs.in@gmail.com");
+        Contact contact = new Contact().name("Siva").email("sivalabs.in@gmail.com");
         Info info = new Info()
                 .title("UrlShortener API")
                 .description("Url Shortener REST API")

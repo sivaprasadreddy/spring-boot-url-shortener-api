@@ -15,9 +15,7 @@ public class EntityMapper {
         UrlCreatedBy createdBy = null;
         if (shortUrl.getCreatedBy() != null) {
             createdBy = new UrlCreatedBy(
-                shortUrl.getCreatedBy().getId(),
-                shortUrl.getCreatedBy().getName()
-            );
+                    shortUrl.getCreatedBy().getId(), shortUrl.getCreatedBy().getName());
         }
         return new ShortUrlDto(
                 shortUrl.getId(),
@@ -27,7 +25,6 @@ public class EntityMapper {
                 createdBy,
                 shortUrl.getClickCount(),
                 shortUrl.getCreatedAt(),
-                shortUrl.getExpiresAt()
-        );
+                shortUrl.getExpiresAt());
     }
 }

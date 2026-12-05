@@ -5,7 +5,5 @@ import org.junit.jupiter.api.Test;
 class UrlShortenerApplicationTests extends BaseIT {
 
     @Test
-    void contextLoads() {
-    }
-
+    void contextLoads() {}
 }

@@ -12,7 +12,7 @@ A REST API for URL shortening service built with Spring Boot.
 * PostgreSQL
 * Flyway (for database migrations)
 * SpringDoc OpenAPI (for API documentation)
-* JUnit 5
+* JUnit
 * Testcontainers
 
 ## Getting Started
